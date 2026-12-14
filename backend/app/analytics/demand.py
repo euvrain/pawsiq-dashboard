@@ -4,13 +4,7 @@ Before any model can predict next month's busy weeks, it needs a clean
 history of how many bookings came in each week. That table is the target
 variable for the forecasting model, so getting it right matters.
 
-=== YOUR TURN, TAYLOR ===
-Write weekly_demand() below so the tests in tests/test_demand.py pass.
-
-    cd backend
-    pytest tests/test_demand.py -v
-
-Rules (the tests check every one):
+Rules (tests/test_demand.py checks every one):
   1. Weeks start on Monday.
   2. Return one row per week, from the week containing `start` through the
      week containing `end`, INCLUDING weeks with zero bookings. A forecasting
@@ -19,16 +13,11 @@ Rules (the tests check every one):
   4. Cancelled bookings don't count. No-shows DO count, because the demand
      was real even though the client didn't show up.
   5. Rows are sorted oldest week first.
-
-Hints:
-  - some_date - timedelta(days=some_date.weekday()) gives that week's Monday.
-  - A dict from Monday -> count, filled with zeros first, keeps rule 2 easy.
-  - Delete the `raise NotImplementedError` line when you start.
 """
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta  # noqa: F401  (you'll want timedelta)
+from datetime import date, datetime, timedelta
 
 from ..models import BookingStatus
 
@@ -41,6 +30,15 @@ class BookingRecord:
     status: BookingStatus
 
 
+def week_start(day: date) -> date:
+    """The Monday of the week that `day` falls in.
+
+    weekday() is 0 for Monday through 6 for Sunday, so stepping back that
+    many days always lands on Monday.
+    """
+    return day - timedelta(days=day.weekday())
+
+
 def weekly_demand(bookings: Iterable[BookingRecord], start: date, end: date) -> list[dict]:
     """Count bookings per week.
 
@@ -48,4 +46,22 @@ def weekly_demand(bookings: Iterable[BookingRecord], start: date, end: date) -> 
         [{"week_start": date(2026, 12, 7), "bookings": 4},
          {"week_start": date(2026, 12, 14), "bookings": 0}]
     """
-    raise NotImplementedError("Taylor's exercise: see the instructions at the top of this file")
+    # Step 1 (rule 2): build every week in the range first, all at zero.
+    # Doing this before counting is what guarantees empty weeks show up as 0.
+    counts: dict[date, int] = {}
+    week = week_start(start)
+    while week <= end:
+        counts[week] = 0
+        week += timedelta(weeks=1)
+
+    # Step 2: count each booking that should count.
+    for booking in bookings:
+        day = booking.start_at.date()  # drop the time, so 11pm on `end` still counts (rule 3)
+        if not (start <= day <= end):
+            continue  # outside the range (rule 3)
+        if booking.status == BookingStatus.cancelled:
+            continue  # cancelled = no real demand; no-shows fall through and count (rule 4)
+        counts[week_start(day)] += 1  # rule 1: file it under that week's Monday
+
+    # Step 3 (rule 5): sort by week, oldest first.
+    return [{"week_start": wk, "bookings": n} for wk, n in sorted(counts.items())]

@@ -68,6 +68,21 @@ def test_businesses_cannot_see_each_others_data(client, paws):
     assert r.status_code == 404
 
 
+def test_weekly_demand_endpoint(client, paws):
+    book(client, paws, paws["dog"], paws["walk"], start="2026-12-08T10:00:00")
+    book(client, paws, paws["dog"], paws["walk"], start="2026-12-10T10:00:00")
+    cancelled = book(client, paws, paws["dog"], paws["walk"], start="2026-12-16T10:00:00").json()
+    client.patch(f"/businesses/{paws['b']}/bookings/{cancelled['id']}", json={"status": "cancelled"})
+
+    r = client.get(f"/businesses/{paws['b']}/analytics/weekly-demand",
+                   params={"start": "2026-12-07", "end": "2026-12-20"})
+    assert r.status_code == 200
+    assert r.json() == [
+        {"week_start": "2026-12-07", "bookings": 2},
+        {"week_start": "2026-12-14", "bookings": 0},
+    ]
+
+
 def test_list_bookings_filters_by_date(client, paws):
     book(client, paws, paws["dog"], paws["walk"], start="2026-12-01T10:00:00")
     book(client, paws, paws["dog"], paws["walk"], start="2026-12-20T10:00:00")

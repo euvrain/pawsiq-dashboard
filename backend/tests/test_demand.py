@@ -1,18 +1,9 @@
-"""Tests for Taylor's weekly_demand exercise (app/analytics/demand.py).
-
-These are marked "expected to fail" until you write the function.
-When you start, delete the `pytestmark = ...` line below so you see
-real red and green results.
-"""
+"""Tests for weekly_demand (app/analytics/demand.py)."""
 
 from datetime import date, datetime
 
-import pytest
-
 from app.analytics.demand import BookingRecord, weekly_demand
 from app.models import BookingStatus as S
-
-pytestmark = pytest.mark.xfail(raises=NotImplementedError, reason="Taylor's exercise")
 
 
 def rec(day: str, status=S.completed, hour=10):

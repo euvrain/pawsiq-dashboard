@@ -40,14 +40,14 @@ backend/
     models.py           tables (start here)
     schemas.py          request and response shapes
     routers/            API endpoints
-    analytics/demand.py weekly demand (your first exercise)
+    analytics/demand.py weekly demand
     seed.py             All The Paws setup
   tests/
 ```
 
 ## Roadmap
 
-1. **Weekly demand** (`analytics/demand.py`) - in progress
+1. ~~Weekly demand~~ (`analytics/demand.py`) done
 2. Import real booking history from Walkies and Rover exports
 3. Demand forecast model (next 8 weeks), evaluated against a seasonal naive baseline
 4. React dashboard: calendar, clients, forecast chart
