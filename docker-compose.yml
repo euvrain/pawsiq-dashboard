@@ -1,0 +1,17 @@
+# Local Postgres for when you outgrow SQLite.
+#   docker compose up -d
+#   export DATABASE_URL=postgresql+psycopg://pawsiq:pawsiq@localhost:5432/pawsiq
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: pawsiq
+      POSTGRES_PASSWORD: pawsiq
+      POSTGRES_DB: pawsiq
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
