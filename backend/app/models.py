@@ -44,12 +44,15 @@ class BookingStatus(str, enum.Enum):
     completed = "completed"
     cancelled = "cancelled"
     no_show = "no_show"
+    # Moved to a new time. Not lost demand: the replacement booking carries it.
+    rescheduled = "rescheduled"
 
 
 class BookingSource(str, enum.Enum):
     direct = "direct"
     walkies = "walkies"
     rover = "rover"
+    text = "text"  # informal bookings made over text, so they still get counted
 
 
 class Business(Base):
@@ -137,3 +140,8 @@ class Booking(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)  # lead time feature
     booked_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     notes: Mapped[str | None] = mapped_column(Text)
+
+    # Real life bends the rules. Record what actually happened instead of
+    # pretending the policy was followed, so the data (and the owner) see the truth.
+    fee_waived: Mapped[bool] = mapped_column(default=False)  # late cancel or no-show fee let slide
+    rescheduled_from_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id"))

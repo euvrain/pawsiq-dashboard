@@ -91,6 +91,7 @@ class BookingUpdate(BaseModel):
     actual_minutes: int | None = Field(default=None, ge=0)
     cancelled_at: datetime | None = None
     notes: str | None = None
+    fee_waived: bool | None = None
 
 
 class BookingOut(ORM):
@@ -108,6 +109,19 @@ class BookingOut(ORM):
     cancelled_at: datetime | None
     booked_at: datetime
     notes: str | None
+    fee_waived: bool
+    rescheduled_from_id: int | None
+
+
+class BookingReschedule(BaseModel):
+    start_at: datetime
+    end_at: datetime | None = None  # defaults to keeping the same length
+
+    @model_validator(mode="after")
+    def end_after_start(self):
+        if self.end_at is not None and self.end_at <= self.start_at:
+            raise ValueError("end_at must be after start_at")
+        return self
 
 
 # Analytics

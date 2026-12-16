@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Booking, BookingStatus, Client, Pet, Service, Species
-from ..schemas import BookingCreate, BookingOut, BookingUpdate
+from ..schemas import BookingCreate, BookingOut, BookingReschedule, BookingUpdate
 from .deps import get_business, get_owned
 
 router = APIRouter(prefix="/businesses/{business_id}/bookings")
@@ -80,3 +80,36 @@ def update_booking(
 
     db.commit()
     return booking
+
+
+@router.post("/{booking_id}/reschedule", response_model=BookingOut, status_code=201)
+def reschedule_booking(
+    business_id: int, booking_id: int, body: BookingReschedule, db: Session = Depends(get_db)
+):
+    """Move a booking to a new time.
+
+    The old booking is kept and marked rescheduled, and a new one is created
+    that points back to it. That keeps an honest history (how often this
+    client moves visits) without counting the visit twice in demand.
+    """
+    old = get_owned(db, Booking, business_id, booking_id)
+    if old.status != BookingStatus.scheduled:
+        raise HTTPException(409, f"Only scheduled bookings can be moved (this one is {old.status.value})")
+
+    length = old.end_at - old.start_at
+    new = Booking(
+        business_id=business_id,
+        client_id=old.client_id,
+        pet_id=old.pet_id,
+        service_id=old.service_id,
+        start_at=body.start_at,
+        end_at=body.end_at or body.start_at + length,
+        price=old.price,
+        source=old.source,
+        notes=old.notes,
+        rescheduled_from_id=old.id,
+    )
+    old.status = BookingStatus.rescheduled
+    db.add(new)
+    db.commit()
+    return new

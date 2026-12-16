@@ -83,6 +83,37 @@ def test_weekly_demand_endpoint(client, paws):
     ]
 
 
+def test_reschedule_keeps_history_and_length(client, paws):
+    old = book(client, paws, paws["dog"], paws["walk"], start="2026-12-09T10:00:00").json()
+    r = client.post(f"/businesses/{paws['b']}/bookings/{old['id']}/reschedule",
+                    json={"start_at": "2026-12-16T14:00:00"})
+    assert r.status_code == 201
+    new = r.json()
+    assert new["rescheduled_from_id"] == old["id"]
+    assert new["end_at"] == "2026-12-16T14:30:00"  # same 30 minute length
+    assert new["status"] == "scheduled"
+
+    statuses = {b["id"]: b["status"] for b in client.get(f"/businesses/{paws['b']}/bookings").json()}
+    assert statuses[old["id"]] == "rescheduled"
+
+
+def test_cannot_reschedule_a_cancelled_booking(client, paws):
+    old = book(client, paws, paws["dog"], paws["walk"]).json()
+    client.patch(f"/businesses/{paws['b']}/bookings/{old['id']}", json={"status": "cancelled"})
+    r = client.post(f"/businesses/{paws['b']}/bookings/{old['id']}/reschedule",
+                    json={"start_at": "2026-12-20T10:00:00"})
+    assert r.status_code == 409
+
+
+def test_waived_fee_and_text_booking(client, paws):
+    b = book(client, paws, paws["dog"], paws["walk"], source="text").json()
+    assert b["source"] == "text"
+    assert b["fee_waived"] is False
+    r = client.patch(f"/businesses/{paws['b']}/bookings/{b['id']}",
+                     json={"status": "no_show", "fee_waived": True})
+    assert r.json()["fee_waived"] is True
+
+
 def test_list_bookings_filters_by_date(client, paws):
     book(client, paws, paws["dog"], paws["walk"], start="2026-12-01T10:00:00")
     book(client, paws, paws["dog"], paws["walk"], start="2026-12-20T10:00:00")

@@ -11,7 +11,8 @@ Rules (tests/test_demand.py checks every one):
      model needs the zeros; a missing week looks like missing data, not a slow week.
   3. Only count bookings whose start_at date falls between start and end, inclusive.
   4. Cancelled bookings don't count. No-shows DO count, because the demand
-     was real even though the client didn't show up.
+     was real even though the client didn't show up. Rescheduled bookings
+     don't count either, because the replacement booking already does.
   5. Rows are sorted oldest week first.
 """
 
@@ -28,6 +29,11 @@ class BookingRecord:
 
     start_at: datetime
     status: BookingStatus
+
+
+# Cancelled = the visit didn't happen. Rescheduled = it moved, and its
+# replacement booking is counted instead, so counting both would double it.
+NOT_DEMAND = {BookingStatus.cancelled, BookingStatus.rescheduled}
 
 
 def week_start(day: date) -> date:
@@ -59,8 +65,8 @@ def weekly_demand(bookings: Iterable[BookingRecord], start: date, end: date) -> 
         day = booking.start_at.date()  # drop the time, so 11pm on `end` still counts (rule 3)
         if not (start <= day <= end):
             continue  # outside the range (rule 3)
-        if booking.status == BookingStatus.cancelled:
-            continue  # cancelled = no real demand; no-shows fall through and count (rule 4)
+        if booking.status in NOT_DEMAND:
+            continue  # no-shows fall through and count (rule 4)
         counts[week_start(day)] += 1  # rule 1: file it under that week's Monday
 
     # Step 3 (rule 5): sort by week, oldest first.

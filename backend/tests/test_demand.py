@@ -49,6 +49,15 @@ def test_cancelled_dont_count_but_no_shows_do():
     ]
 
 
+def test_reschedule_counts_once_in_the_new_week():
+    # A Dec 9 walk moved to Dec 16: only the new booking should count
+    bookings = [rec("2026-12-09", S.rescheduled), rec("2026-12-16", S.scheduled)]
+    assert weekly_demand(bookings, date(2026, 12, 7), date(2026, 12, 20)) == [
+        {"week_start": date(2026, 12, 7), "bookings": 0},
+        {"week_start": date(2026, 12, 14), "bookings": 1},
+    ]
+
+
 def test_ignores_bookings_outside_the_range():
     # Range is Wed Dec 16 through Fri Dec 18
     bookings = [rec("2026-12-14"), rec("2026-12-17"), rec("2026-12-19")]
