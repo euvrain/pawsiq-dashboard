@@ -145,3 +145,37 @@ class Booking(Base):
     # pretending the policy was followed, so the data (and the owner) see the truth.
     fee_waived: Mapped[bool] = mapped_column(default=False)  # late cancel or no-show fee let slide
     rescheduled_from_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id"))
+
+    # Set by the client from their reminder link. Whether (and how fast) a
+    # client confirms is one of the best early signals for the no-show model.
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    reschedule_requested_at: Mapped[datetime | None] = mapped_column(DateTime)
+    reschedule_note: Mapped[str | None] = mapped_column(Text)
+
+
+class ReminderChannel(str, enum.Enum):
+    sms = "sms"
+    email = "email"
+
+
+class ReminderStatus(str, enum.Enum):
+    sent = "sent"
+    failed = "failed"
+    skipped = "skipped"  # client has no phone or email on file
+
+
+class Reminder(Base):
+    """One day-before reminder per booking, with its private link token."""
+
+    __tablename__ = "reminders"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"), unique=True)
+    token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    channel: Mapped[ReminderChannel | None] = mapped_column(Enum(ReminderChannel))
+    to_address: Mapped[str | None] = mapped_column(String(254))
+    status: Mapped[ReminderStatus] = mapped_column(Enum(ReminderStatus))
+    message: Mapped[str] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime)

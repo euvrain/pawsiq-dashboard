@@ -111,6 +111,9 @@ class BookingOut(ORM):
     notes: str | None
     fee_waived: bool
     rescheduled_from_id: int | None
+    confirmed_at: datetime | None
+    reschedule_requested_at: datetime | None
+    reschedule_note: str | None
 
 
 class BookingReschedule(BaseModel):

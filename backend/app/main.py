@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .db import Base, engine
-from .routers import analytics, bookings, core
+from .routers import analytics, bookings, core, reminders
 
 
 @asynccontextmanager
@@ -26,6 +26,8 @@ app = FastAPI(title="PawsIQ API", version="0.1.0", lifespan=lifespan)
 app.include_router(core.router)
 app.include_router(bookings.router)
 app.include_router(analytics.router)
+app.include_router(reminders.owner)
+app.include_router(reminders.public)
 
 
 @app.get("/health")
